@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SOL Flow Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060810;--surface:#0d1117;--surface2:#131922;--surface3:#1a2235;
+  --border:rgba(99,179,237,0.1);--border2:rgba(99,179,237,0.22);
+  --text:#cdd9f0;--muted:#546a8a;
+  --accent:#38bdf8;--accent2:#34d399;--warn:#fbbf24;--danger:#f87171;--purple:#a78bfa;
+  --mono:'Space Mono',monospace;--sans:'Outfit',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;line-height:1.6;overflow-x:hidden;touch-action:pan-y}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(56,189,248,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{max-width:1100px;margin:0 auto;padding:1.5rem 1rem;position:relative;z-index:1}
+header{margin-bottom:2rem}
+.logo{font-family:var(--sans);font-size:1.4rem;font-weight:800;color:#fff;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.subtitle{color:var(--muted);font-size:11px;margin-top:4px;font-family:var(--mono)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem}
+.card+.card{margin-top:1rem}
+.input-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-family:var(--mono)}
+.inp{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:12px;padding:12px 14px;outline:none;transition:border-color .2s,box-shadow .2s;margin-bottom:.75rem}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.1)}
+.inp::placeholder{color:var(--muted)}
+.settings-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;margin-bottom:.75rem}
+@media(max-width:500px){.settings-row{grid-template-columns:1fr 1fr}}
+.setting-group .input-label{margin-bottom:4px}
+.setting-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 10px;outline:none;transition:border-color .2s}
+.setting-input:focus{border-color:var(--accent)}
+.btn-row{display:flex;gap:.6rem}
+.btn{flex:1;background:linear-gradient(135deg,var(--accent),#0ea5e9);border:none;border-radius:10px;color:#fff;font-family:var(--sans);font-size:14px;font-weight:700;padding:12px 20px;cursor:pointer;transition:opacity .2s,transform .1s}
+.btn:hover{opacity:.9}.btn:active{transform:scale(.98)}
+.btn:disabled{background:var(--surface3);color:var(--muted);cursor:not-allowed}
+.btn-sm{background:var(--surface3);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:8px 14px;font-size:12px;cursor:pointer;font-family:var(--sans);transition:border-color .2s;white-space:nowrap}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+.status-bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:.75rem;min-height:20px;font-family:var(--mono)}
+.spinner{width:12px;height:12px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.s-ok{color:var(--accent2)}.s-err{color:var(--danger)}.s-warn{color:var(--warn)}
+.progress-wrap{margin-top:.75rem;display:none}
+.progress-wrap.active{display:block}
+.progress-track{background:var(--surface3);border-radius:4px;height:4px;overflow:hidden;margin-bottom:5px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .3s;width:0%}
+.progress-steps{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.stats-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.stat-pill{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.5rem .85rem;display:flex;gap:.4rem;align-items:center;font-size:12px}
+.stat-pill .num{font-weight:700;font-size:14px;font-family:var(--mono)}
+.stat-pill .lbl{color:var(--muted)}
+.c-accent{color:var(--accent)}.c-green{color:var(--accent2)}.c-warn{color:var(--warn)}.c-purple{color:var(--purple)}
+.tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:1.25rem;width:fit-content;overflow-x:auto;max-width:100%}
+.tab{padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;transition:background .2s,color .2s;color:var(--muted);white-space:nowrap}
+.tab.active{background:var(--surface3);color:var(--text);border:1px solid var(--border2)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* FLOWCHART CONTAINER — touch habilitado */
+#flowWrap{
+  width:100%;height:480px;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  position:relative;cursor:grab;touch-action:none;user-select:none;
+}
+#flowWrap:active{cursor:grabbing}
+.flow-svg{display:block;overflow:visible}
+.flow-hint{position:absolute;bottom:10px;right:12px;font-size:10px;color:var(--muted);font-family:var(--mono);pointer-events:none;background:rgba(6,8,16,.7);padding:4px 8px;border-radius:5px}
+.zoom-btns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px;z-index:10}
+.zoom-btn{width:32px;height:32px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s;-webkit-tap-highlight-color:transparent}
+.zoom-btn:hover{border-color:var(--accent)}
+
+/* BUYERS */
+.buyer-list{display:flex;flex-direction:column;gap:.5rem;max-height:400px;overflow-y:auto;padding-right:4px}
+.buyer-list::-webkit-scrollbar{width:4px}
+.buyer-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.buyer-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem}
+.buyer-card:hover{border-color:var(--border2)}
+.buyer-top{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+.buyer-num{width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,.1);color:var(--accent);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono)}
+.buyer-addr{font-family:var(--mono);font-size:11px;word-break:break-all;flex:1;color:var(--text)}
+.buyer-tokens{display:flex;flex-direction:column;gap:4px;margin-left:28px}
+.buyer-token-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.token-name{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--accent2)}
+.token-mint{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.buyer-meta{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.4rem;margin-left:28px}
+.badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:600;font-family:var(--mono)}
+.badge-tok{background:rgba(52,211,153,.12);color:var(--accent2);border:1px solid rgba(52,211,153,.2)}
+.badge-depth{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+.badge-dist{background:rgba(56,189,248,.1);color:var(--accent);border:1px solid rgba(56,189,248,.2)}
+.ext-link{color:var(--accent);text-decoration:none;font-size:11px;font-family:var(--mono);opacity:.7;transition:opacity .2s}
+.ext-link:hover{opacity:1}
+.log-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;max-height:300px;overflow-y:auto;font-family:var(--mono);font-size:11px;line-height:1.8}
+.log-box::-webkit-scrollbar{width:4px}
+.log-box::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.log-entry{padding:1px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.log-time{color:var(--muted);margin-right:8px}
+.log-info{color:var(--text)}.log-ok{color:var(--accent2)}.log-warn{color:var(--warn)}.log-err{color:var(--danger)}.log-find{color:var(--accent)}
+.results-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
+.section-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-family:var(--mono)}
+.hidden{display:none!important}
+footer{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--border);color:var(--muted);font-size:11px;font-family:var(--mono);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><div class="logo-icon">⬡</div>SOL Flow Tracker</div>
+    <div class="subtitle">rastreador de fluxo · mainnet · helius rpc · v2.0</div>
+  </header>
+
+  <div class="card">
+    <div class="input-label">Carteira distribuidora (ponto de partida)</div>
+    <input class="inp" id="startWallet" placeholder="Cole o endereço da carteira distribuidora aqui..." autocomplete="off" spellcheck="false">
+
+    <div class="settings-row">
+      <div class="setting-group">
+        <div class="input-label">Ramificações/nó</div>
+        <input class="setting-input" id="branching" type="number" value="10" min="3" max="25">
+      </div>
+      <div class="setting-group">
+        <div class="input-label">Profundidade máx.</div>
+        <input class="setting-input" id="maxDepth" type="number" value="5" min="2" max="8">
+      </div>
+      <div class="setting-group">
+        <div class="input-label">SOL mínimo</div>
+        <input class="setting-input" id="minSol" type="number" value="0.01" step="0.001" min="0.001">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" id="trackBtn" onclick="startTracking()">Rastrear Fluxo</button>
+      <button class="btn-sm" onclick="clearAll()">Limpar</button>
+    </div>
+    <div class="status-bar" id="statusBar"></div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-steps" id="progressSteps"></div>
+    </div>
+  </div>
+
+  <div id="results" class="hidden" style="margin-top:1.25rem">
+    <div class="stats-row" id="statsRow"></div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('flow')">Fluxograma</div>
+      <div class="tab" onclick="switchTab('buyers')">Compradoras</div>
+      <div class="tab" onclick="switchTab('log')">Log</div>
+    </div>
+
+    <div class="tab-content active" id="tab-flow">
+      <div id="flowWrap">
+        <svg id="flowSvg" class="flow-svg"></svg>
+        <div class="zoom-btns">
+          <div class="zoom-btn" onclick="zoomFlow(1.25)">+</div>
+          <div class="zoom-btn" onclick="zoomFlow(0.8)">−</div>
+          <div class="zoom-btn" onclick="resetFlow()" style="font-size:11px">↺</div>
+        </div>
+        <div class="flow-hint">Pinça pra zoom · Arraste pra mover</div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-buyers">
+      <div class="results-header">
+        <div class="section-title">Carteiras compradoras de tokens</div>
+        <button class="btn-sm" onclick="exportBuyers()">Exportar CSV</button>
+      </div>
+      <div class="buyer-list" id="buyerList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-log">
+      <div class="section-title" style="margin-bottom:.6rem">Log de rastreamento</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Dados via Helius RPC · Mainnet Beta</span>
+    <span>SOL Flow Tracker v2.0</span>
+  </footer>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────
+const HELIUS_KEY = '1461ff22-bd98-4672-a43f-84915127398e';
+const RPC_URL    = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
+const ENH_URL    = `https://api.helius.xyz/v0/addresses`;
+
+// DEX e programas de swap reconhecidos
+const DEX_PROGRAMS = new Set([
+  'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4',
+  'JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB',
+  'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3sFjJ76',
+  '9W959DqEETiGZocYWCQPaJ6sBmUzgfxXfqGeTEdp3aQP',
+  'srmqPvymJeFKQ4zGQed1GFppgkRHL9kaELCbyksJtPX',
+  '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8',
+  'CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK',
+  'routeUGWgWzqBWFcrCfv8tritsqukccJPu3q5GPP3xS',
+  'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj',
+  '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P',
+  'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA',
+  'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qoqVYUo',
+]);
+
+// Programas do sistema — contas criadas por eles são "fantasmas" (ATAs, fee payers, etc.)
+// Quando uma carteira foi criada por esses programas e tem poucas TXs, é intermediária de taxa
+const SYSTEM_PROGRAMS = new Set([
+  '11111111111111111111111111111111',           // System Program
+  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJe8bv', // Associated Token Program
+  'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', // Token Program
+  'ComputeBudget111111111111111111111111111111',  // Compute Budget
+  'SysvarRent111111111111111111111111111111111',  // Sysvar Rent
+  'SysvarC1ock11111111111111111111111111111111',  // Sysvar Clock
+]);
+
+// ─── STATE ────────────────────────────────────────────────────────────────
+let tracking    = false;
+let buyers      = [];
+let treeNodes   = [];
+let treeEdges   = [];
+let visited     = new Set();
+let totalVisited = 0;
+let tokenNameCache = {}; // mint → {name, symbol}
+
+// Pan/zoom state
+let panX=0, panY=0, scale=1;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shortAddr = a => a ? `${a.slice(0,5)}…${a.slice(-4)}` : '???';
+
+function setStatus(msg, type=''){
+  const el = document.getElementById('statusBar');
+  const spin = type==='loading'?'<div class="spinner"></div>':'';
+  const cls  = type==='ok'?'s-ok':type==='err'?'s-err':type==='warn'?'s-warn':'';
+  el.innerHTML=`${spin}<span class="${cls}">${msg}</span>`;
+}
+function addLog(msg, type='info'){
+  const now=new Date().toLocaleTimeString('pt-BR',{hour12:false});
+  const box=document.getElementById('logBox');
+  const d=document.createElement('div');
+  d.className='log-entry';
+  d.innerHTML=`<span class="log-time">[${now}]</span><span class="log-${type}">${msg}</span>`;
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+}
+function setProgress(pct,msg){
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressSteps').textContent=msg;
+}
+
+// ─── RPC ─────────────────────────────────────────────────────────────────
+async function rpc(method, params){
+  const r=await fetch(RPC_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+  if(!r.ok) throw new Error(`RPC HTTP ${r.status}`);
+  const j=await r.json();
+  if(j.error) throw new Error(j.error.message);
+  return j.result;
+}
+
+// ─── TOKEN NAME (Jupiter + Helius fallback) ───────────────────────────────
+async function getTokenName(mint){
+  if(tokenNameCache[mint]) return tokenNameCache[mint];
+  // Tenta Jupiter token list primeiro (mais completo para meme coins)
+  try{
+    const r=await fetch(`https://tokens.jup.ag/token/${mint}`);
+    if(r.ok){
+      const d=await r.json();
+      if(d.symbol||d.name){
+        const info={name:d.name||d.symbol, symbol:d.symbol||d.name};
+        tokenNameCache[mint]=info; return info;
+      }
+    }
+  }catch{}
+  // Fallback: Helius asset
+  try{
+    const r=await rpc('getAsset',[mint]);
+    if(r?.content?.metadata){
+      const m=r.content.metadata;
+      const info={name:m.name||shortAddr(mint), symbol:m.symbol||'?'};
+      tokenNameCache[mint]=info; return info;
+    }
+  }catch{}
+  // Último recurso: mostra endereço curto
+  const info={name:shortAddr(mint), symbol:'?'};
+  tokenNameCache[mint]=info; return info;
+}
+
+// ─── HELIUS ENHANCED TXS ─────────────────────────────────────────────────
+async function getEnhancedTxs(address, limit=100){
+  try{
+    const url=`${ENH_URL}/${address}/transactions?api-key=${HELIUS_KEY}&limit=${limit}`;
+    const r=await fetch(url);
+    if(!r.ok) return [];
+    const d=await r.json();
+    return Array.isArray(d)?d:[];
+  }catch{return []}
+}
+
+// ─── DETECTAR SE É CONTA FANTASMA (ATA / fee account) ────────────────────
+// Contas criadas automaticamente para guardar tokens ou pagar taxas
+// Características: criadas pelo System/ATA program, têm poucas transações,
+// e geralmente só aparecem em txs de "CREATE ACCOUNT" ou "CLOSE ACCOUNT"
+async function isGhostAccount(address){
+  try{
+    // Pega info da conta via RPC
+    const info = await rpc('getAccountInfo', [address, {encoding:'jsonParsed'}]);
+    if(!info || !info.value) return false; // conta inexistente, pular
+
+    const owner = info.value?.owner;
+    const data  = info.value?.data;
+
+    // Se o owner é o Token Program → é uma ATA (conta de token, não carteira)
+    if(owner === 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA') return true;
+
+    // Se é uma conta do Token-2022
+    if(owner === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb') return true;
+
+    // Se tem dados em formato de token account
+    if(data?.parsed?.type === 'account' && data?.parsed?.info?.mint) return true;
+
+    // Verifica quantidade de transações — contas fantasmas têm muito poucas
+    const sigs = await rpc('getSignaturesForAddress', [address, {limit:5}]);
+    if(!sigs || sigs.length <= 2){
+      // Pouquíssimas txs E não é System Program owner → provavelmente ATA/fee
+      if(owner !== '11111111111111111111111111111111') return true;
+    }
+
+    return false;
+  }catch{
+    return false; // em caso de erro, assume que não é fantasma
+  }
+}
+
+// ─── VERIFICAR SE COMPROU TOKEN VIA DEX ──────────────────────────────────
+async function checkBoughtToken(address){
+  const txs = await getEnhancedTxs(address, 100);
+  const tokensBought = new Map(); // mint → {mint, nome será buscado depois}
+
+  for(const tx of txs){
+    const isSwap = tx.type==='SWAP' ||
+                   (tx.description&&tx.description.toLowerCase().includes('swap'));
+    const usesDex = (tx.accountData||[]).some(a=>DEX_PROGRAMS.has(a.account)) ||
+                    (tx.instructions||[]).some(i=>DEX_PROGRAMS.has(i.programId));
+
+    if(isSwap || usesDex){
+      (tx.tokenTransfers||[]).forEach(t=>{
+        if(t.toUserAccount===address &&
+           t.mint &&
+           t.mint!=='So11111111111111111111111111111111111111112'){
+          tokensBought.set(t.mint, {mint:t.mint});
+        }
+      });
+      (tx.accountData||[]).forEach(a=>{
+        if(a.account===address){
+          (a.tokenBalanceChanges||[]).forEach(c=>{
+            if(c.rawTokenAmount?.tokenAmount>0 &&
+               c.mint!=='So11111111111111111111111111111111111111112'){
+              tokensBought.set(c.mint, {mint:c.mint});
+            }
+          });
+        }
+      });
+    }
+  }
+  return [...tokensBought.values()];
+}
+
+// ─── TRANSFERÊNCIAS SOL DE SAÍDA ──────────────────────────────────────────
+async function getSolTransfersOut(address, limit){
+  const txs    = await getEnhancedTxs(address, 100);
+  const minSol = parseFloat(document.getElementById('minSol').value)||0.01;
+  const map    = new Map();
+
+  for(const tx of txs){
+    if(!tx.nativeTransfers) continue;
+    for(const t of tx.nativeTransfers){
+      if(t.fromUserAccount===address &&
+         t.toUserAccount &&
+         t.toUserAccount!==address){
+        const sol=t.amount/1e9;
+        if(sol>=minSol){
+          if(!map.has(t.toUserAccount))
+            map.set(t.toUserAccount,{to:t.toUserAccount,sol:0,count:0});
+          const e=map.get(t.toUserAccount);
+          e.sol+=sol; e.count++;
+        }
+      }
+    }
+  }
+  return [...map.values()].sort((a,b)=>b.sol-a.sol).slice(0,limit);
+}
+
+// ─── RASTREAMENTO RECURSIVO ───────────────────────────────────────────────
+async function traceWallet(address, depth, parentId, path){
+  if(!tracking) return;
+  if(visited.has(address)) return;
+  visited.add(address);
+  totalVisited++;
+
+  const maxDepth  = parseInt(document.getElementById('maxDepth').value)||5;
+  const branching = parseInt(document.getElementById('branching').value)||10;
+  const nodeId    = treeNodes.length;
+
+  setStatus(`Rastreando… ${totalVisited} nós visitados`, 'loading');
+  setProgress(Math.min(88, totalVisited*3), `Nó ${totalVisited} · profundidade ${depth}`);
+
+  // ── FILTRO: pular contas fantasmas (ATAs, fee accounts) ──
+  if(depth > 0){ // não filtra a carteira raiz
+    addLog(`Verificando tipo de conta: ${shortAddr(address)}`, 'info');
+    const ghost = await isGhostAccount(address);
+    await sleep(80);
+    if(ghost){
+      addLog(`⚡ Conta fantasma ignorada: ${shortAddr(address)} (ATA/fee account)`, 'warn');
+      return;
+    }
+  }
+
+  addLog(`Analisando ${shortAddr(address)} (prof.${depth})`, 'info');
+
+  // ── Verificar se comprou token ──
+  const tokensBought = await checkBoughtToken(address);
+  await sleep(100);
+
+  if(tokensBought.length > 0){
+    // Buscar nomes dos tokens
+    addLog(`✅ COMPRADORA: ${shortAddr(address)} — buscando nomes dos tokens...`, 'find');
+    const tokensWithNames = await Promise.all(
+      tokensBought.map(async t => {
+        const info = await getTokenName(t.mint);
+        await sleep(60);
+        return {...t, ...info};
+      })
+    );
+    const tokenNames = tokensWithNames.map(t=>t.symbol||t.name).join(', ');
+    addLog(`   Tokens: ${tokenNames}`, 'find');
+
+    treeNodes.push({id:nodeId, addr:address, depth, type:'buyer', parentId, tokens:tokensWithNames, path:[...path,address]});
+    if(parentId!==null) treeEdges.push({from:parentId, to:nodeId, sol:null});
+    buyers.push({addr:address, depth, tokens:tokensWithNames, path:[...path,address]});
+    updateBuyerList();
+    return;
+  }
+
+  // ── É distribuidora ──
+  const type = depth===0 ? 'root' : 'dist';
+  treeNodes.push({id:nodeId, addr:address, depth, type, parentId, tokens:[], path:[...path,address]});
+  if(parentId!==null) treeEdges.push({from:parentId, to:nodeId, sol:null});
+
+  if(depth >= maxDepth){
+    addLog(`⚠ Profundidade máxima (${maxDepth}) em ${shortAddr(address)}`, 'warn');
+    return;
+  }
+
+  // ── Buscar saídas SOL ──
+  const transfers = await getSolTransfersOut(address, branching);
+  await sleep(120);
+
+  if(transfers.length===0){
+    addLog(`— Sem saídas SOL em ${shortAddr(address)}`, 'warn');
+    return;
+  }
+
+  addLog(`→ ${transfers.length} destinos de ${shortAddr(address)}`, 'info');
+
+  // Pré-registrar arestas com valor SOL
+  for(const t of transfers){
+    if(!visited.has(t.to)){
+      treeEdges.push({from:nodeId, toAddr:t.to, sol:t.sol.toFixed(3)});
+    }
+  }
+
+  // ── Recursão ──
+  for(const t of transfers){
+    if(!tracking) break;
+    if(!visited.has(t.to)){
+      await traceWallet(t.to, depth+1, nodeId, [...path,address]);
+      await sleep(150);
+    }
+  }
+}
+
+// ─── INICIAR ──────────────────────────────────────────────────────────────
+async function startTracking(){
+  const addr=document.getElementById('startWallet').value.trim();
+  if(!addr||addr.length<32){setStatus('Endereço inválido.','err');return;}
+
+  tracking=true; buyers=[]; treeNodes=[]; treeEdges=[]; visited=new Set(); totalVisited=0;
+  tokenNameCache={};
+  document.getElementById('logBox').innerHTML='';
+  document.getElementById('buyerList').innerHTML='';
+  document.getElementById('trackBtn').disabled=true;
+  document.getElementById('progressWrap').classList.add('active');
+  document.getElementById('results').classList.remove('hidden');
+  document.getElementById('statsRow').innerHTML='';
+  setProgress(0,'Iniciando…');
+
+  addLog(`Iniciando rastreamento: ${shortAddr(addr)}`, 'ok');
+  addLog(`Config: ramif=${document.getElementById('branching').value}, prof=${document.getElementById('maxDepth').value}, minSOL=${document.getElementById('minSol').value}`, 'info');
+  addLog(`Contas ATA/fee serão ignoradas automaticamente`, 'warn');
+
+  try{
+    await traceWallet(addr, 0, null, []);
+    if(tracking){
+      addLog(`Concluído. ${buyers.length} compradoras em ${totalVisited} nós.`, 'ok');
+      setStatus(`Concluído — ${buyers.length} compradoras | ${totalVisited} nós`, 'ok');
+      setProgress(100,'Concluído');
+    }
+  }catch(e){
+    addLog(`Erro: ${e.message}`, 'err');
+    setStatus('Erro no rastreamento.','err');
+  }finally{
+    tracking=false;
+    document.getElementById('trackBtn').disabled=false;
+    renderStats();
+    renderFlowchart();
+  }
+}
+
+function clearAll(){
+  tracking=false;
+  document.getElementById('startWallet').value='';
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('logBox').innerHTML='';
+  document.getElementById('statsRow').innerHTML='';
+  setStatus('');
+  document.getElementById('progressWrap').classList.remove('active');
+}
+
+// ─── LISTA DE COMPRADORES ─────────────────────────────────────────────────
+function updateBuyerList(){
+  const c=document.getElementById('buyerList');
+  c.innerHTML=buyers.map((b,i)=>`
+    <div class="buyer-card">
+      <div class="buyer-top">
+        <div class="buyer-num">${i+1}</div>
+        <div class="buyer-addr">${b.addr}</div>
+      </div>
+      <div class="buyer-tokens">
+        ${b.tokens.map(t=>`
+          <div class="buyer-token-row">
+            <span class="token-name">${t.symbol||t.name||'?'}</span>
+            <span class="token-mint">${shortAddr(t.mint)}</span>
+            <a class="ext-link" href="https://dexscreener.com/solana/${t.mint}" target="_blank">↗ DEX</a>
+            <a class="ext-link" href="https://solscan.io/token/${t.mint}" target="_blank">↗ Token</a>
+          </div>`).join('')}
+      </div>
+      <div class="buyer-meta">
+        <span class="badge badge-tok">${b.tokens.length} token(s)</span>
+        <span class="badge badge-depth">prof. ${b.depth}</span>
+        <span class="badge badge-dist">${b.path.length-1} salto(s)</span>
+        <a class="ext-link" href="https://solscan.io/account/${b.addr}" target="_blank">↗ Solscan</a>
+      </div>
+    </div>`).join('');
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────
+function renderStats(){
+  const maxD=treeNodes.reduce((m,n)=>Math.max(m,n.depth),0);
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-pill"><span class="num c-accent">${totalVisited}</span><span class="lbl">nós</span></div>
+    <div class="stat-pill"><span class="num c-green">${buyers.length}</span><span class="lbl">compradoras</span></div>
+    <div class="stat-pill"><span class="num c-purple">${treeNodes.filter(n=>n.type==='dist').length}</span><span class="lbl">distribuidoras</span></div>
+    <div class="stat-pill"><span class="num c-warn">${maxD}</span><span class="lbl">profundidade</span></div>`;
+}
+
+// ─── FLUXOGRAMA ───────────────────────────────────────────────────────────
+function renderFlowchart(){
+  if(treeNodes.length===0) return;
+
+  const NODE_W=140, NODE_H=52, GAP_X=28, LEVEL_H=140;
+
+  const byDepth={};
+  treeNodes.forEach(n=>{
+    if(!byDepth[n.depth]) byDepth[n.depth]=[];
+    byDepth[n.depth].push(n);
+  });
+  const maxDepth=Math.max(...Object.keys(byDepth).map(Number));
+  const maxNodesInLevel=Math.max(...Object.values(byDepth).map(a=>a.length));
+  const W=Math.max(800, maxNodesInLevel*(NODE_W+GAP_X)+80);
+  const H=(maxDepth+1)*LEVEL_H+80;
+
+  const positions={};
+  Object.keys(byDepth).sort((a,b)=>+a-+b).forEach(depth=>{
+    const nodes=byDepth[depth];
+    const rowW=nodes.length*(NODE_W+GAP_X)-GAP_X;
+    const startX=(W-rowW)/2;
+    nodes.forEach((n,i)=>{
+      positions[n.id]={x:startX+i*(NODE_W+GAP_X), y:+depth*LEVEL_H+30};
+    });
+  });
+
+  const addrToId={};
+  treeNodes.forEach(n=>addrToId[n.addr]=n.id);
+
+  let edges='', nodes='';
+
+  // Arestas — deduplica
+  const drawnEdges=new Set();
+  treeEdges.forEach(e=>{
+    const toId=e.to!==undefined?e.to:addrToId[e.toAddr];
+    if(toId===undefined) return;
+    const key=`${e.from}-${toId}`;
+    if(drawnEdges.has(key)) return;
+    drawnEdges.add(key);
+    const fp=positions[e.from], tp=positions[toId];
+    if(!fp||!tp) return;
+    const x1=fp.x+NODE_W/2, y1=fp.y+NODE_H;
+    const x2=tp.x+NODE_W/2, y2=tp.y;
+    const cy=(y1+y2)/2;
+    const tn=treeNodes[toId];
+    const col=tn?.type==='buyer'?'#34d399':tn?.type==='root'?'#38bdf8':'#2a3a52';
+    const sw=tn?.type==='buyer'?2:1;
+    const dash=tn?.type==='buyer'?'':'4,3';
+    const op=tn?.type==='buyer'?.75:.4;
+    edges+=`<path d="M${x1},${y1} C${x1},${cy} ${x2},${cy} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-opacity="${op}" stroke-dasharray="${dash}"/>`;
+    if(e.sol){
+      edges+=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2}" fill="#3a4f6a" font-size="9" font-family="Space Mono,monospace" text-anchor="middle" dy="-3">${e.sol} SOL</text>`;
+    }
+  });
+
+  // Nós
+  treeNodes.forEach(n=>{
+    const p=positions[n.id]; if(!p) return;
+    const isBuyer=n.type==='buyer', isRoot=n.type==='root';
+    const fill=isBuyer?'rgba(52,211,153,0.14)':isRoot?'rgba(56,189,248,0.16)':'rgba(10,14,22,0.85)';
+    const stroke=isBuyer?'#34d399':isRoot?'#38bdf8':'#1e2d42';
+    const sw=isBuyer?2:isRoot?1.5:1;
+    const icon=isBuyer?'●':isRoot?'⬡':'○';
+    const col=isBuyer?'#34d399':isRoot?'#38bdf8':'#7a94b4';
+
+    // Nome do primeiro token se compradora
+    const tokenLabel = isBuyer && n.tokens.length>0
+      ? (n.tokens[0].symbol||n.tokens[0].name||shortAddr(n.tokens[0].mint))
+      : '';
+
+    nodes+=`<g transform="translate(${p.x},${p.y})" onclick="openSolscan('${n.addr}')" style="cursor:pointer">
+      <rect width="${NODE_W}" height="${NODE_H}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <text x="${NODE_W/2}" y="16" fill="${col}" font-size="10" font-family="Space Mono,monospace" text-anchor="middle">${icon} D${n.depth}</text>
+      <text x="${NODE_W/2}" y="30" fill="#cdd9f0" font-size="10" font-family="Space Mono,monospace" text-anchor="middle">${shortAddr(n.addr)}</text>
+      ${isBuyer&&tokenLabel?`<text x="${NODE_W/2}" y="${NODE_H-6}" fill="#34d399" font-size="9" font-family="Space Mono,monospace" text-anchor="middle" font-weight="700">${tokenLabel}${n.tokens.length>1?` +${n.tokens.length-1}`:''}</text>`:''}
+    </g>`;
+  });
+
+  const svg=document.getElementById('flowSvg');
+  svg.setAttribute('width',W);
+  svg.setAttribute('height',H);
+  svg.innerHTML=`<g id="svgContent" transform="translate(0,0) scale(1)">${edges}${nodes}</g>`;
+
+  // Reset zoom ao renderizar
+  panX=0; panY=0; scale=1;
+  applyFlowTransform();
+  setupFlowInteraction();
+}
+
+function openSolscan(addr){ window.open(`https://solscan.io/account/${addr}`,'_blank'); }
+
+// ─── PAN/ZOOM — Mouse + Touch ─────────────────────────────────────────────
+function applyFlowTransform(){
+  const g=document.getElementById('svgContent');
+  if(g) g.setAttribute('transform',`translate(${panX},${panY}) scale(${scale})`);
+}
+function zoomFlow(factor){
+  scale=Math.max(0.15,Math.min(4,scale*factor));
+  applyFlowTransform();
+}
+function resetFlow(){
+  panX=0; panY=0; scale=1; applyFlowTransform();
+}
+
+function setupFlowInteraction(){
+  const wrap=document.getElementById('flowWrap');
+  // remover listeners antigos clonando
+  const nw=wrap.cloneNode(true);
+  nw.querySelector('#flowSvg') || nw.appendChild(document.getElementById('flowSvg'));
+  wrap.parentNode.replaceChild(nw,wrap);
+  // Reanexar SVG ao novo wrap
+  const newWrap=document.getElementById('flowWrap');
+  const oldSvg=document.getElementById('flowSvg');
+  if(!newWrap.contains(oldSvg)) newWrap.insertBefore(oldSvg,newWrap.firstChild);
+
+  let drag=false, lastX=0, lastY=0;
+
+  // ── MOUSE ──
+  newWrap.addEventListener('mousedown',e=>{
+    drag=true; lastX=e.clientX; lastY=e.clientY; e.preventDefault();
+  });
+  window.addEventListener('mousemove',e=>{
+    if(!drag) return;
+    panX+=e.clientX-lastX; panY+=e.clientY-lastY;
+    lastX=e.clientX; lastY=e.clientY;
+    applyFlowTransform();
+  });
+  window.addEventListener('mouseup',()=>drag=false);
+  newWrap.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const factor=e.deltaY<0?1.12:0.88;
+    scale=Math.max(0.15,Math.min(4,scale*factor));
+    applyFlowTransform();
+  },{passive:false});
+
+  // ── TOUCH ──
+  let touches=[];
+  let lastDist=0;
+
+  newWrap.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    touches=[...e.touches];
+    if(touches.length===2){
+      lastDist=Math.hypot(
+        touches[0].clientX-touches[1].clientX,
+        touches[0].clientY-touches[1].clientY
+      );
+    }
+  },{passive:false});
+
+  newWrap.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    const t=[...e.touches];
+
+    if(t.length===1 && touches.length===1){
+      // Pan com 1 dedo
+      panX+=t[0].clientX-touches[0].clientX;
+      panY+=t[0].clientY-touches[0].clientY;
+      applyFlowTransform();
+    } else if(t.length===2){
+      // Pinch zoom com 2 dedos
+      const dist=Math.hypot(
+        t[0].clientX-t[1].clientX,
+        t[0].clientY-t[1].clientY
+      );
+      if(lastDist>0){
+        const factor=dist/lastDist;
+        scale=Math.max(0.15,Math.min(4,scale*factor));
+        applyFlowTransform();
+      }
+      lastDist=dist;
+
+      // Pan do centro dos 2 dedos
+      const cx=(t[0].clientX+t[1].clientX)/2;
+      const cy=(t[0].clientY+t[1].clientY)/2;
+      const pcx=(touches[0].clientX+touches[1].clientX)/2;
+      const pcy=(touches[0].clientY+touches[1].clientY)/2;
+      panX+=cx-pcx; panY+=cy-pcy;
+      applyFlowTransform();
+    }
+    touches=t;
+  },{passive:false});
+
+  newWrap.addEventListener('touchend',e=>{
+    touches=[...e.touches];
+    if(touches.length<2) lastDist=0;
+  });
+
+  // Zoom buttons
+  newWrap.querySelector && newWrap.querySelectorAll('.zoom-btn').forEach((btn,i)=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(i===0) zoomFlow(1.25);
+      else if(i===1) zoomFlow(0.8);
+      else resetFlow();
+    });
+  });
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>
+    t.classList.toggle('active',['flow','buyers','log'][i]===name));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+// ─── EXPORT CSV ──────────────────────────────────────────────────────────
+function exportBuyers(){
+  if(!buyers.length) return;
+  const rows=['Endereço,Profundidade,Saltos,Tokens (símbolo),Mints,Caminho'];
+  buyers.forEach(b=>{
+    const syms=b.tokens.map(t=>t.symbol||t.name||'?').join('|');
+    const mints=b.tokens.map(t=>t.mint).join('|');
+    rows.push(`${b.addr},${b.depth},${b.path.length-1},"${syms}","${mints}","${b.path.join(' → ')}"`);
+  });
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='compradoras.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
